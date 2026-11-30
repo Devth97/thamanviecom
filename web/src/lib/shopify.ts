@@ -103,7 +103,9 @@ export type ShopifyCartLine = {
     id: string;
     title: string;
     quantityAvailable: number | null;
+    price: ShopifyMoney;
     product: {
+      id: string;
       title: string;
       handle: string;
       images: { nodes: ShopifyImage[] };
@@ -302,7 +304,12 @@ const CART_FRAGMENT = `
           id
           title
           quantityAvailable
+          price {
+            amount
+            currencyCode
+          }
           product {
+            id
             title
             handle
             images(first: 1) {

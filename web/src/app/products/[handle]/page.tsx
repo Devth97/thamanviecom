@@ -14,6 +14,7 @@ import AiStylist from "@/components/AiStylist";
 import AiRecommendations from "@/components/AiRecommendations";
 import VariantSelector from "./VariantSelector";
 import { ProductMediaProvider } from "@/components/ProductMediaSync";
+import MetaViewContent from "@/components/MetaViewContent";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "@/data/googleReviews";
 import { isMensWear } from "@/lib/mensWear";
 
@@ -77,6 +78,10 @@ export default async function ProductPage({
     ["Wash Care", getMetafield(product, "wash_care")],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 
+  // Same default the VariantSelector pre-selects: first in-stock variant.
+  const defaultVariant =
+    product.variants.nodes.find((v) => v.availableForSale) ?? product.variants.nodes[0];
+
   const videoUrl = getProductVideoUrl(product);
   // Men's wear gets neutral copy — no saree-specific guides/badges/styling.
   const mens = isMensWear(product);
@@ -118,6 +123,15 @@ export default async function ProductPage({
         </div>
       </div>
 
+      {defaultVariant && (
+        <MetaViewContent
+          productGid={product.id}
+          variantGid={defaultVariant.id}
+          name={product.title}
+          price={defaultVariant.price.amount}
+          currency={defaultVariant.price.currencyCode}
+        />
+      )}
       <ProductMediaProvider>
       <div className="mx-auto max-w-6xl px-4 pt-8 pb-4">
 

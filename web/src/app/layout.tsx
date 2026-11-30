@@ -8,10 +8,12 @@ import AiSearchModal from "@/components/AiSearchModal";
 import { CartProvider } from "@/contexts/CartContext";
 import { SearchProvider } from "@/contexts/SearchContext";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "@/data/googleReviews";
+import { META_PIXEL_ID } from "@/lib/metaPixel";
 import "./globals.css";
 
 // ── Retargeting pixel IDs (rendered inside <body>, not <html>) ──
-const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "3272610399588521";
+// Meta Pixel ID is fixed in lib/metaPixel.ts (dataset "sarees") — not read from
+// env, so a stale NEXT_PUBLIC_META_PIXEL_ID can't silently send events elsewhere.
 const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID ?? "AW-18284564481";
 
 const SITE_URL = "https://thamanvi.com";
@@ -108,7 +110,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }),
           }}
         />
-        {/* ── Meta Pixel (Instagram + Facebook retargeting) ── */}
+        {/* ── Meta Pixel (Instagram + Facebook retargeting) ──
+            PageView: fired here on first load; client-side navigations are
+            tracked by the Pixel itself (it listens to history changes).
+            Events queued before this runs (e.g. ViewContent) are flushed after init. */}
         {META_PIXEL_ID && (
           <>
             <Script id="meta-pixel" strategy="afterInteractive">{`
@@ -119,6 +124,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               document,'script','https://connect.facebook.net/en_US/fbevents.js');
               fbq('init','${META_PIXEL_ID}');
               fbq('track','PageView');
+              (window.__metaQueue||[]).forEach(function(a){fbq.apply(null,a)});
+              window.__metaQueue=[];
             `}</Script>
             <noscript>
               {/* eslint-disable-next-line @next/next/no-img-element */}

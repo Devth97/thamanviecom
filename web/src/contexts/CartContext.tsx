@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { ShopifyCart } from "@/lib/shopify";
 import { apiFetch } from "@/lib/api-client";
+import { trackMetaProductEvent } from "@/lib/metaPixel";
 
 const CART_ID_KEY = "thamanvi_cart_id";
 
@@ -50,6 +51,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
       });
       setCart(updated);
       setIsOpen(true);
+      // Meta AddToCart — only after Shopify confirmed the line is in the cart.
+      const line = updated.lines.nodes.find((l) => l.merchandise.id === merchandiseId);
+      if (line) {
+        trackMetaProductEvent("AddToCart", {
+          productGid: line.merchandise.product.id,
+          variantGid: line.merchandise.id,
+          name: line.merchandise.product.title,
+          price: line.merchandise.price.amount,
+          currency: line.merchandise.price.currencyCode,
+          quantity,
+        });
+      }
     } catch (err) {
       console.error("Add to cart failed:", err);
     } finally {
