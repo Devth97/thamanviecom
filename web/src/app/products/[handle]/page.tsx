@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProduct, getProductRecommendations, getProducts, formatPrice, getMetafield, getProductVideoUrl } from "@/lib/shopify";
+import { getProduct, getProductRecommendations, getProducts, formatPrice, getMetafield, getProductVideos } from "@/lib/shopify";
 import ProductGallery from "@/components/ProductGallery";
 import ProductCard from "@/components/ProductCard";
 import WhatsAppCTA from "@/components/WhatsAppCTA";
@@ -82,7 +82,7 @@ export default async function ProductPage({
   const defaultVariant =
     product.variants.nodes.find((v) => v.availableForSale) ?? product.variants.nodes[0];
 
-  const videoUrl = getProductVideoUrl(product);
+  const videos = getProductVideos(product);
   // Men's wear gets neutral copy — no saree-specific guides/badges/styling.
   const mens = isMensWear(product);
   const whatsappNumber = "919535779597";
@@ -139,10 +139,7 @@ export default async function ProductPage({
           {/* Gallery — min-w-0 lets this grid item shrink so the mobile
               thumbnail strip scrolls internally instead of widening the page */}
           <div className="min-w-0">
-            <ProductGallery images={product.images.nodes} />
-            {videoUrl && (
-              <video src={videoUrl} controls className="mt-4 w-full rounded" aria-label="Product video" />
-            )}
+            <ProductGallery images={product.images.nodes} videos={videos} />
           </div>
 
           {/* Info */}

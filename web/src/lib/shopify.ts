@@ -62,7 +62,8 @@ export type ShopifyProduct = {
   media?: {
     nodes: {
       mediaContentType: string;
-      sources?: { url: string; mimeType: string }[];
+      previewImage?: ShopifyImage | null;
+      sources?: { url: string; mimeType: string; height?: number }[];
     }[];
   };
 };
@@ -223,9 +224,16 @@ const PRODUCT_FRAGMENT = `
     nodes {
       mediaContentType
       ... on Video {
+        previewImage {
+          url
+          altText
+          width
+          height
+        }
         sources {
           url
           mimeType
+          height
         }
       }
     }
@@ -708,18 +716,34 @@ export function getMetafield(product: ShopifyProduct, key: string): string | nul
   return field ? field.value : null;
 }
 
-// Returns a playable video URL: the `product_video_url` metafield if set,
-// otherwise the first Shopify-hosted video uploaded to the product's Media
-// (prefers an MP4 source for broad browser support).
-export function getProductVideoUrl(product: ShopifyProduct): string | null {
-  const fromMetafield = getMetafield(product, "product_video_url");
-  if (fromMetafield) return fromMetafield;
+export type ProductVideo = {
+  url: string;
+  /** Shopify's auto-generated thumbnail for the video; null for metafield URLs. */
+  poster: ShopifyImage | null;
+};
 
-  const videoNode = product.media?.nodes.find(
-    (n) => n.mediaContentType === "VIDEO" && n.sources && n.sources.length > 0
-  );
-  if (!videoNode?.sources) return null;
-  const mp4 = videoNode.sources.find((s) => s.mimeType === "video/mp4");
-  return (mp4 ?? videoNode.sources[0]).url;
+// Every video for the product gallery: the `product_video_url` metafield (if
+// set) plus each video uploaded to the product's Media in Shopify, in Shopify's
+// media order. New uploads appear automatically.
+export function getProductVideos(product: ShopifyProduct): ProductVideo[] {
+  const videos: ProductVideo[] = [];
+  const fromMetafield = getMetafield(product, "product_video_url");
+  if (fromMetafield) videos.push({ url: fromMetafield, poster: null });
+
+  for (const node of product.media?.nodes ?? []) {
+    if (node.mediaContentType !== "VIDEO" || !node.sources?.length) continue;
+    // Shopify transcodes several MP4 sizes (plus HLS). Take the sharpest MP4
+    // up to 720p (plenty for the ~600px gallery frame, quicker on mobile data);
+    // fall back to the smallest MP4, then any source.
+    const mp4s = node.sources
+      .filter((s) => s.mimeType === "video/mp4")
+      .sort((a, b) => (b.height ?? 0) - (a.height ?? 0));
+    const src =
+      mp4s.find((s) => (s.height ?? 0) <= 720) ?? mp4s[mp4s.length - 1] ?? node.sources[0];
+    if (!videos.some((v) => v.url === src.url)) {
+      videos.push({ url: src.url, poster: node.previewImage ?? null });
+    }
+  }
+  return videos;
 }
 // shopify connected Mon Jun 29 13:33:52 IST 2026
