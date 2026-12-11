@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CATALOG_REVALIDATE_SECONDS, getProducts } from "@/lib/shopify";
+import { CATALOG_REVALIDATE_SECONDS, getAllProducts, getProducts } from "@/lib/shopify";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -28,7 +28,16 @@ export async function GET(req: NextRequest) {
 
   try {
     // Only product grids call this, so return the lean card shape.
-    const result = await getProducts({ collection, first, after, sortKey, reverse, fields: "card" });
+    // all=1 returns the whole catalogue (or collection), paging through Shopify
+    // 250 at a time, for grids that sort and filter client-side.
+    const result =
+      searchParams.get("all") === "1"
+        ? {
+            products: await getAllProducts({ collection, sortKey, reverse, fields: "card" }),
+            hasNextPage: false,
+            endCursor: null,
+          }
+        : await getProducts({ collection, first, after, sortKey, reverse, fields: "card" });
     return NextResponse.json(result, {
       headers: { "Cache-Control": `s-maxage=${CATALOG_REVALIDATE_SECONDS}, stale-while-revalidate=3600` },
     });

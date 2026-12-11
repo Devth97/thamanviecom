@@ -1,12 +1,12 @@
 import { MetadataRoute } from "next";
-import { getProducts, getCollections } from "@/lib/shopify";
+import { getAllProducts, getCollections } from "@/lib/shopify";
 import { LANDING_PAGES } from "@/lib/landingPages";
 
 const BASE_URL = "https://thamanvi.com";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [{ products }, collections] = await Promise.all([
-    getProducts({ first: 250, fields: "card" }).catch(() => ({ products: [], hasNextPage: false, endCursor: null })),
+  const [products, collections] = await Promise.all([
+    getAllProducts({ fields: "card" }).catch(() => []),
     getCollections().catch(() => []),
   ]);
 

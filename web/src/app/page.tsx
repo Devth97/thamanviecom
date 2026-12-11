@@ -12,7 +12,7 @@ import HomeShopSection from "@/components/HomeShopSection";
 import LazyVideo from "@/components/LazyVideo";
 import MensWearSection from "@/components/MensWearSection";
 import GenderCurations from "@/components/GenderCurations";
-import { getProducts } from "@/lib/shopify";
+import { getAllProducts } from "@/lib/shopify";
 import { isMensWear } from "@/lib/mensWear";
 import { SAREE_QUICK_LINKS } from "@/lib/collections";
 import Link from "next/link";
@@ -22,9 +22,9 @@ export const revalidate = 600; // keep in sync with CATALOG_REVALIDATE_SECONDS
 
 export default async function HomePage() {
   // Newest uploaded first (no real sales history to rank "bestsellers" by).
-  // 250 is Shopify's max page size. Keep it there so newly added products never
-  // silently drop off the homepage as the catalogue grows.
-  const { products: allProducts } = await getProducts({ first: 250, sortKey: "CREATED_AT", reverse: true, fields: "card" }).catch(() => ({ products: [], hasNextPage: false, endCursor: null }));
+  // getAllProducts pages through Shopify 250 at a time, so older products never
+  // drop off the homepage as the catalogue grows.
+  const allProducts = await getAllProducts({ sortKey: "CREATED_AT", reverse: true, fields: "card" }).catch(() => []);
 
   // Split men's wear out of the saree catalogue so each gets its own section.
   const mensProducts = allProducts.filter(isMensWear);

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProducts, type ShopifyProductCard } from "@/lib/shopify";
+import { getAllProducts, type ShopifyProductCard } from "@/lib/shopify";
 import ProductCard from "@/components/ProductCard";
 import { LANDING_PAGES, getLandingPage } from "@/lib/landingPages";
 
@@ -53,12 +53,11 @@ export default async function SareeLandingPage({
   const page = getLandingPage(slug);
   if (!page) notFound();
 
-  const { products: all } = await getProducts({
-    first: 250,
+  const all = await getAllProducts({
     sortKey: "CREATED_AT",
     reverse: true,
     fields: "card",
-  }).catch(() => ({ products: [] as ShopifyProductCard[], hasNextPage: false, endCursor: null }));
+  }).catch(() => [] as ShopifyProductCard[]);
 
   const products = matchProducts(all, page.match);
   const url = `${BASE_URL}/sarees/${page.slug}`;

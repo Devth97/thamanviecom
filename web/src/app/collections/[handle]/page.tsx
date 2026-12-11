@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCollection, getCollections, getProducts, ShopifyCollection } from "@/lib/shopify";
+import { getAllProducts, getCollection, getCollections, ShopifyCollection } from "@/lib/shopify";
 import PLPClient from "./PLPClient";
 
 export const revalidate = 600; // keep in sync with CATALOG_REVALIDATE_SECONDS
@@ -53,7 +53,7 @@ export default async function CollectionPage({
 
   // Collection not in Shopify yet — show all products with a friendly label
   const name = COLLECTION_NAMES[handle] ?? handle.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-  const { products } = await getProducts({ first: 48, sortKey: "CREATED_AT", reverse: true, fields: "card" }).catch(() => ({ products: [], hasNextPage: false, endCursor: null }));
+  const products = await getAllProducts({ sortKey: "CREATED_AT", reverse: true, fields: "card" }).catch(() => []);
 
   const fallbackCollection: ShopifyCollection = {
     id: handle,

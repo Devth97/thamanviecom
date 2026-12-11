@@ -501,6 +501,41 @@ export async function getProducts(
   }
 }
 
+// Shopify's maximum page size for a products connection.
+const MAX_PAGE_SIZE = 250;
+// Hard stop so a pagination bug can never loop forever (40 × 250 = 10,000).
+const MAX_PAGES = 40;
+
+/**
+ * Every product (in a collection, or the whole storefront), following
+ * Shopify's cursor pagination 250 at a time until `hasNextPage` is false.
+ * Use this anywhere the site shows or filters "all products" — a single
+ * `first: 250` request silently drops the oldest products once the catalogue
+ * grows past 250.
+ */
+export async function getAllProducts(
+  options: Omit<GetProductsOptions, "first" | "after"> & { fields: "card" }
+): Promise<ShopifyProductCard[]>;
+export async function getAllProducts(
+  options: Omit<GetProductsOptions, "first" | "after"> & { fields?: "full" }
+): Promise<ShopifyProduct[]>;
+export async function getAllProducts(
+  options: Omit<GetProductsOptions, "first" | "after">
+): Promise<(ShopifyProduct | ShopifyProductCard)[]> {
+  const all: (ShopifyProduct | ShopifyProductCard)[] = [];
+  let after: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    // Cast: the overloads above already pin `fields` to the right return shape.
+    const res = (await getProducts({ ...options, first: MAX_PAGE_SIZE, after } as GetProductsOptions & {
+      fields: "card";
+    })) as ProductsPage<ShopifyProduct | ShopifyProductCard>;
+    all.push(...res.products);
+    if (!res.hasNextPage || !res.endCursor) break;
+    after = res.endCursor;
+  }
+  return all;
+}
+
 export async function getProduct(handle: string): Promise<ShopifyProduct | null> {
   const gql = `
     query GetProduct($handle: String!) {
@@ -575,7 +610,10 @@ export async function getCollection(handle: string): Promise<ShopifyCollection |
           width
           height
         }
-        products(first: 48, sortKey: CREATED, reverse: true) {
+        products(first: 250, sortKey: CREATED, reverse: true) {
+          pageInfo {
+            hasNextPage
+          }
           nodes {
             ${PRODUCT_CARD_FRAGMENT}
           }
@@ -584,8 +622,23 @@ export async function getCollection(handle: string): Promise<ShopifyCollection |
     }
   `;
 
-  const data = await shopifyFetch<{ collection: ShopifyCollection | null }>(gql, { handle });
-  return data.collection;
+  const data = await shopifyFetch<{
+    collection: (ShopifyCollection & { products: { pageInfo?: { hasNextPage: boolean } } }) | null;
+  }>(gql, { handle });
+  const collection = data.collection;
+  if (!collection) return null;
+
+  // Large collection: page through the rest so no product is left out.
+  if (collection.products.pageInfo?.hasNextPage) {
+    const nodes = await getAllProducts({
+      collection: handle,
+      sortKey: "CREATED",
+      reverse: true,
+      fields: "card",
+    });
+    return { ...collection, products: { nodes } };
+  }
+  return { ...collection, products: { nodes: collection.products.nodes } };
 }
 
 // ─── Cart ─────────────────────────────────────────────────────────────────────

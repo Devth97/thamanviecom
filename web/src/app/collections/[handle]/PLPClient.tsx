@@ -40,8 +40,8 @@ export default function PLPClient({ collection, showAllProducts = false }: Props
     }
     setLoading(true);
     const url = showAllProducts
-      ? `/api/shopify/products?sortKey=${sortKey}&first=48`
-      : `/api/shopify/products?collection=${collection.handle}&sortKey=${sortKey}&first=48`;
+      ? `/api/shopify/products?sortKey=${sortKey}&all=1`
+      : `/api/shopify/products?collection=${collection.handle}&sortKey=${sortKey}&all=1`;
     fetch(url)
       .then(r => r.json())
       .then(({ products: p }: { products: ShopifyProductCard[] }) => {

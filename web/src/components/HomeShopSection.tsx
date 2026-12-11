@@ -72,7 +72,7 @@ export default function HomeShopSection({ initial }: { initial: ShopifyProductCa
       return;
     }
     setLoading(true);
-    fetch(`/api/shopify/products?sortKey=${sortKey}&first=250`)
+    fetch(`/api/shopify/products?sortKey=${sortKey}&all=1`)
       .then(r => r.json())
       .then(({ products: p }: { products: ShopifyProductCard[] }) => {
         // Only update if we actually got products — never overwrite with empty

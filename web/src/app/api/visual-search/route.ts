@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getProducts, type ShopifyProduct } from "@/lib/shopify";
+import { getAllProducts, type ShopifyProduct } from "@/lib/shopify";
 import { callNvidia, parseJsonReply, AiError, VISION_MODELS } from "@/lib/nvidia";
 import { isMensWear } from "@/lib/mensWear";
 
@@ -97,9 +97,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { products } = await getProducts({ first: 250, sortKey: "CREATED_AT", reverse: true }).catch(
-      () => ({ products: [] as ShopifyProduct[], hasNextPage: false, endCursor: null })
-    );
+    const products = await getAllProducts({ sortKey: "CREATED_AT", reverse: true }).catch(
+    () => [] as ShopifyProduct[]
+  );
 
     // Keep results in the right aisle — a saree photo shouldn't return men's
     // shirts just because "pink" appears in both. Fall back to the full

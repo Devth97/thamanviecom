@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getProducts, type ShopifyProduct } from "@/lib/shopify";
+import { getAllProducts, type ShopifyProduct } from "@/lib/shopify";
 import { callNvidia, AiError, TEXT_MODELS } from "@/lib/nvidia";
 
 /**
@@ -192,11 +192,10 @@ export async function POST(req: NextRequest) {
   }
 
   // Fetch the catalogue and filter deterministically — return ALL that match.
-  const { products } = await getProducts({
-    first: 250,
+  const products = await getAllProducts({
     sortKey: "CREATED_AT",
     reverse: true,
-  }).catch(() => ({ products: [] as ShopifyProduct[], hasNextPage: false, endCursor: null }));
+  }).catch(() => [] as ShopifyProduct[]);
 
   const attributeFacets = [
     filter.types,
