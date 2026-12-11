@@ -7,6 +7,7 @@ import { isMensWear } from "@/lib/mensWear";
 import ProductCard from "@/components/ProductCard";
 import FilterSidebar from "@/components/FilterSidebar";
 import { SlidersHorizontal, X } from "lucide-react";
+import LoadMore, { useIncremental } from "@/components/LoadMore";
 
 export default function HomeShopSection({ initial }: { initial: ShopifyProductCard[] }) {
   const [allProducts, setAllProducts] = useState<ShopifyProductCard[]>(initial);
@@ -124,6 +125,8 @@ export default function HomeShopSection({ initial }: { initial: ShopifyProductCa
     });
   }, [allProducts, inStockOnly, priceRange, selectedOccasions, selectedTypes, selectedFabrics, selectedWorks, selectedColors]);
 
+  const { visible, remaining, showMore } = useIncremental(filtered);
+
   const activeCount = (inStockOnly ? 1 : 0) + (priceRange[0] > 0 || priceRange[1] < maxPrice ? 1 : 0) +
     selectedOccasions.length + selectedTypes.length + selectedFabrics.length + selectedWorks.length + selectedColors.length;
 
@@ -186,9 +189,12 @@ export default function HomeShopSection({ initial }: { initial: ShopifyProductCa
                 <button onClick={reset} className="text-sm text-[#8B1A1A] underline">Clear filters</button>
               </div>
             ) : (
-              <div ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-5">
-                {filtered.map(p => <ProductCard key={p.id} product={p} surface="home" />)}
-              </div>
+              <>
+                <div ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-5">
+                  {visible.map(p => <ProductCard key={p.id} product={p} surface="home" />)}
+                </div>
+                <LoadMore remaining={remaining} onMore={showMore} />
+              </>
             )}
           </div>
         </div>

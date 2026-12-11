@@ -15,7 +15,6 @@ import AiRecommendations from "@/components/AiRecommendations";
 import VariantSelector from "./VariantSelector";
 import { ProductMediaProvider } from "@/components/ProductMediaSync";
 import MetaViewContent from "@/components/MetaViewContent";
-import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "@/data/googleReviews";
 import { isMensWear } from "@/lib/mensWear";
 
 export const revalidate = 600; // keep in sync with CATALOG_REVALIDATE_SECONDS
@@ -28,12 +27,18 @@ export async function generateMetadata({
   const { handle } = await params;
   const product = await getProduct(handle).catch(() => null);
   if (!product) return {};
+  const url = `/products/${product.handle}`;
+  const description = product.description.replace(/\s+/g, " ").trim().slice(0, 155);
+  const image = product.images.nodes[0];
+  const images = image
+    ? [{ url: image.url, width: image.width, height: image.height, alt: image.altText ?? product.title }]
+    : [];
   return {
     title: product.title,
-    description: product.description.slice(0, 155),
-    openGraph: {
-      images: product.images.nodes[0] ? [{ url: product.images.nodes[0].url }] : [],
-    },
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "website", url, title: product.title, description, images },
+    twitter: { card: "summary_large_image", title: product.title, description, images: images.map((i) => i.url) },
   };
 }
 
@@ -139,7 +144,7 @@ export default async function ProductPage({
           {/* Gallery — min-w-0 lets this grid item shrink so the mobile
               thumbnail strip scrolls internally instead of widening the page */}
           <div className="min-w-0">
-            <ProductGallery images={product.images.nodes} videos={videos} />
+            <ProductGallery images={product.images.nodes} videos={videos} title={product.title} />
           </div>
 
           {/* Info */}
@@ -302,8 +307,12 @@ export default async function ProductPage({
             name: product.title,
             description: product.description,
             image: product.images.nodes.map((n) => n.url),
-            brand: { "@type": "Brand", name: "Thamanvi Silks" },
-            category: "Saris & Lehengas",
+            url: `https://thamanvi.com/products/${product.handle}`,
+            brand: { "@type": "Brand", name: product.vendor?.trim() || "Thamanvi Silks" },
+            // Google product taxonomy names.
+            category: mens
+              ? "Apparel & Accessories > Clothing > Shirts & Tops"
+              : "Apparel & Accessories > Clothing > Traditional & Ceremonial Clothing > Saris & Lehengas",
             offers: {
               "@type": "Offer",
               price: Number(price.amount),
@@ -315,12 +324,17 @@ export default async function ProductPage({
               availability: product.variants.nodes.some((v) => v.availableForSale)
                 ? "https://schema.org/InStock"
                 : "https://schema.org/OutOfStock",
+              // Free shipping across India, as stated across the site.
+              shippingDetails: {
+                "@type": "OfferShippingDetails",
+                shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "INR" },
+                shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
+              },
             },
-            aggregateRating: {
-              "@type": "AggregateRating",
-              ratingValue: GOOGLE_RATING,
-              reviewCount: GOOGLE_REVIEW_COUNT,
-            },
+            // No aggregateRating here: the Google rating is for the store, not
+            // this product, and Google's rules forbid store-wide reviews in
+            // Product markup (risk of a manual penalty). It stays on the
+            // ClothingStore markup in the layout.
           }),
         }}
       />

@@ -94,8 +94,11 @@ type GalleryItem =
 export default function ProductGallery({
   images,
   videos = [],
+  title = "",
 }: {
   images: ShopifyImage[];
+  /** Product name — alt text for photos that have none in Shopify. */
+  title?: string;
   /** Appended after the photos as the last gallery items. */
   videos?: ProductVideo[];
 }) {
@@ -274,7 +277,7 @@ export default function ProductGallery({
     ) : (
       <Image
         src={currentItem.image.url}
-        alt={currentItem.image.altText ?? ""}
+        alt={currentItem.image.altText || title}
         fill
         className="object-contain"
         sizes={sizes}
@@ -418,7 +421,7 @@ export default function ProductGallery({
           >
             <Image
               src={currentImage.url}
-              alt={currentImage.altText ?? ""}
+              alt={currentImage.altText || title}
               fill
               className="object-contain select-none"
               sizes="92vw"

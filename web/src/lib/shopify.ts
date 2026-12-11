@@ -47,6 +47,8 @@ export type ShopifyProduct = {
   id: string;
   handle: string;
   title: string;
+  /** Brand/label set in Shopify (e.g. the shop name, or "ADDICTED"). */
+  vendor?: string;
   description: string;
   descriptionHtml: string;
   /** True when at least one variant can be bought. */
@@ -131,6 +133,7 @@ const PRODUCT_FRAGMENT = `
   id
   handle
   title
+  vendor
   description
   descriptionHtml
   availableForSale
@@ -534,6 +537,33 @@ export async function getAllProducts(
     after = res.endCursor;
   }
   return all;
+}
+
+// ─── Shop policies ────────────────────────────────────────────────────────────
+
+export type ShopPolicy = { title: string; body: string; handle: string };
+export type ShopPolicies = {
+  privacyPolicy: ShopPolicy | null;
+  refundPolicy: ShopPolicy | null;
+  shippingPolicy: ShopPolicy | null;
+  termsOfService: ShopPolicy | null;
+};
+
+/** Policies written in Shopify admin (Settings → Policies). Empty ones are null. */
+export async function getShopPolicies(): Promise<ShopPolicies> {
+  const fields = "title body handle";
+  const gql = `
+    query ShopPolicies {
+      shop {
+        privacyPolicy { ${fields} }
+        refundPolicy { ${fields} }
+        shippingPolicy { ${fields} }
+        termsOfService { ${fields} }
+      }
+    }
+  `;
+  const data = await shopifyFetch<{ shop: ShopPolicies }>(gql);
+  return data.shop;
 }
 
 export async function getProduct(handle: string): Promise<ShopifyProduct | null> {

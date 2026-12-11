@@ -9,6 +9,7 @@ import { CartProvider } from "@/contexts/CartContext";
 import { SearchProvider } from "@/contexts/SearchContext";
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from "@/data/googleReviews";
 import { META_PIXEL_ID } from "@/lib/metaPixel";
+import { PolicyFooterLinks } from "@/components/PolicyPage";
 import "./globals.css";
 
 // ── Retargeting pixel IDs (rendered inside <body>, not <html>) ──
@@ -34,12 +35,13 @@ export const metadata: Metadata = {
     "saree", "buy saree online", "silk saree", "kanjivaram saree", "banarasi saree",
     "mysore silk saree", "wedding saree", "thamanvi silks", "pure silk saree online india",
   ],
-  alternates: { canonical: SITE_URL },
+  // No site-wide canonical here: a canonical in the root layout is inherited by
+  // every page that doesn't set its own, which told Google that all product and
+  // collection pages were copies of the homepage. Each page sets its own.
   openGraph: {
     type: "website",
     locale: "en_IN",
     siteName: "Thamanvi Silks",
-    url: SITE_URL,
     title: "Thamanvi Silks | Saree Shop in Puttur | Kanjivaram Silk",
     description:
       "Saree shop in Puttur, Karnataka with authentic Kanjivaram, Banarasi & Mysore silk sarees. 4.8★ on Google. Free shipping across India.",
@@ -178,9 +180,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <div>
                     <h4 className="text-white/60 text-xs tracking-[0.2em] uppercase mb-4">Info</h4>
                     <div className="space-y-2">
-                      {[["About", "/about"], ["Contact", "https://wa.me/919535779597"], ["Privacy", "/privacy"], ["Refund Policy", "/refund"]].map(([label, href]) => (
+                      {[["About", "/about"], ["Contact", "https://wa.me/919535779597"]].map(([label, href]) => (
                         <div key={label}><a href={href} className="text-white/40 hover:text-[#B8860B] text-sm transition-colors">{label}</a></div>
                       ))}
+                      {/* Only policies that exist in Shopify admin — no dead links. */}
+                      <PolicyFooterLinks className="text-white/40 hover:text-[#B8860B] text-sm transition-colors" />
                     </div>
                   </div>
                 </div>

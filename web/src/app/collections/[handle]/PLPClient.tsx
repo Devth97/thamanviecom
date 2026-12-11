@@ -7,12 +7,16 @@ import FilterSidebar from "@/components/FilterSidebar";
 import CartDrawer from "@/components/CartDrawer";
 import WhatsAppCTA from "@/components/WhatsAppCTA";
 import { SlidersHorizontal, X } from "lucide-react";
+import LoadMore, { useIncremental } from "@/components/LoadMore";
+import { productMatchesTag } from "@/lib/collections";
+import { isMensWear } from "@/lib/mensWear";
 
-// `showAllProducts` is set when the requested handle isn't a real Shopify
-// collection — we then show the full catalog instead of an empty collection.
-type Props = { collection: ShopifyCollection; showAllProducts?: boolean };
+// `showAllProducts` is set when the page isn't a real Shopify collection: the
+// products then come from the whole catalogue, narrowed to `matchTag` (a saree
+// category tag) when given, and never including men's wear.
+type Props = { collection: ShopifyCollection; showAllProducts?: boolean; matchTag?: string };
 
-export default function PLPClient({ collection, showAllProducts = false }: Props) {
+export default function PLPClient({ collection, showAllProducts = false, matchTag }: Props) {
   const [allProducts, setAllProducts] = useState<ShopifyProductCard[]>(collection.products.nodes);
   const [sortKey, setSortKey] = useState("BEST_SELLING");
   const [loading, setLoading] = useState(false);
@@ -45,8 +49,13 @@ export default function PLPClient({ collection, showAllProducts = false }: Props
     fetch(url)
       .then(r => r.json())
       .then(({ products: p }: { products: ShopifyProductCard[] }) => {
+        // Re-sorted catalogue: keep it to this page's category.
+        const list =
+          showAllProducts && p
+            ? p.filter((x) => !isMensWear(x) && (!matchTag || productMatchesTag(x, matchTag)))
+            : p;
         // Never clobber a populated list with an empty response.
-        if (p && p.length > 0) setAllProducts(p);
+        if (list && list.length > 0) setAllProducts(list);
         const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
         if (!mq.matches && gridRef.current) {
           const cards = gridRef.current.querySelectorAll("a");
@@ -55,7 +64,7 @@ export default function PLPClient({ collection, showAllProducts = false }: Props
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [sortKey, collection.handle, collection.products.nodes, showAllProducts]);
+  }, [sortKey, collection.handle, collection.products.nodes, showAllProducts, matchTag]);
 
   // Client-side filtering
   const filteredProducts = useMemo(() => {
@@ -88,6 +97,8 @@ export default function PLPClient({ collection, showAllProducts = false }: Props
       return true;
     });
   }, [allProducts, inStockOnly, priceRange, selectedOccasions, selectedTypes, selectedFabrics, selectedWorks, selectedColors]);
+
+  const { visible, remaining, showMore } = useIncremental(filteredProducts);
 
   const maxPrice = useMemo(() => {
     if (allProducts.length === 0) return 50000;
@@ -178,9 +189,12 @@ export default function PLPClient({ collection, showAllProducts = false }: Props
                 <button onClick={resetFilters} className="text-sm text-[#8B1A1A] underline">Clear all filters</button>
               </div>
             ) : (
-              <div ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-                {filteredProducts.map(p => <ProductCard key={p.id} product={p} surface="collection" />)}
-              </div>
+              <>
+                <div ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+                  {visible.map(p => <ProductCard key={p.id} product={p} surface="collection" />)}
+                </div>
+                <LoadMore remaining={remaining} onMore={showMore} />
+              </>
             )}
           </div>
         </div>

@@ -51,19 +51,23 @@ export default function HeroSection() {
 
       {/* Content */}
       <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-12 pt-24 pb-16 w-full">
-        {/* Headline */}
-        <div className="overflow-hidden mb-1">
+        {/* Headline. The page's one <h1> is descriptive for search engines and
+            screen readers; the big two-line display text is decorative. */}
+        <h1 className="sr-only">
+          Thamanvi Silks: Kanjivaram, Banarasi and Mysore silk sarees online, from our saree shop in Puttur, Karnataka
+        </h1>
+        <div className="overflow-hidden mb-1" aria-hidden="true">
           <div ref={line1Ref} className="opacity-0">
-            <h1 className="font-display text-[12vw] md:text-[9vw] lg:text-[8vw] text-white leading-[0.9] tracking-tight">
+            <p className="font-display text-[12vw] md:text-[9vw] lg:text-[8vw] text-white leading-[0.9] tracking-tight">
               Wear the
-            </h1>
+            </p>
           </div>
         </div>
-        <div className="overflow-hidden mb-10">
+        <div className="overflow-hidden mb-10" aria-hidden="true">
           <div ref={line2Ref} className="opacity-0">
-            <h1 className="font-display text-[12vw] md:text-[9vw] lg:text-[8vw] text-[#B8860B] leading-[0.9] tracking-tight italic">
+            <p className="font-display text-[12vw] md:text-[9vw] lg:text-[8vw] text-[#B8860B] leading-[0.9] tracking-tight italic">
               Art of Silk
-            </h1>
+            </p>
           </div>
         </div>
 

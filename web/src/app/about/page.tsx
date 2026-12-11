@@ -5,7 +5,15 @@ export const metadata: Metadata = {
   title: "About Us",
   description:
     "Thamanvi Silks is a saree store in Puttur, Karnataka, founded in 2023. We source authentic Kanjivaram, Banarasi & Mysore silk sarees directly from weavers across India.",
-  alternates: { canonical: "https://thamanvi.com/about" },
+  alternates: { canonical: "/about" },
+  openGraph: {
+    type: "website",
+    url: "/about",
+    title: "About Thamanvi Silks | Saree Shop in Puttur",
+    description:
+      "A saree store in Puttur, Karnataka, sourcing authentic Kanjivaram, Banarasi & Mysore silk sarees directly from weavers across India.",
+    images: [{ url: "/logo-512.png", width: 512, height: 512, alt: "Thamanvi Silks" }],
+  },
 };
 
 export default function AboutPage() {

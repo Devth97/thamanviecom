@@ -12,6 +12,7 @@ import HomeShopSection from "@/components/HomeShopSection";
 import LazyVideo from "@/components/LazyVideo";
 import MensWearSection from "@/components/MensWearSection";
 import GenderCurations from "@/components/GenderCurations";
+import type { Metadata } from "next";
 import { getAllProducts } from "@/lib/shopify";
 import { isMensWear } from "@/lib/mensWear";
 import { SAREE_QUICK_LINKS } from "@/lib/collections";
@@ -19,6 +20,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 export const revalidate = 600; // keep in sync with CATALOG_REVALIDATE_SECONDS
+
+// Filtered views (/?type=Kanjivaram#shop …) all point Google at the homepage.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   // Newest uploaded first (no real sales history to rank "bestsellers" by).
@@ -31,6 +35,19 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* WebSite markup — tells Google the site's name for search results. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Thamanvi Silks",
+            alternateName: "Thamanvi Silks & Sarees",
+            url: "https://thamanvi.com/",
+          }),
+        }}
+      />
       <HeroSection />
       <MarqueeStrip />
       <GenderCurations />

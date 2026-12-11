@@ -61,3 +61,16 @@ export const SAREE_QUICK_LINKS = [
  * Shop All grid excludes menswear, so those boxes could only ever return zero.
  */
 export const SAREE_TYPE_FILTERS = COLLECTIONS.filter((c) => c.param === "type").map((c) => c.tag);
+
+/** The saree category for a /collections/<handle> URL, if it is one of ours. */
+export const findSareeCollection = (handle: string) =>
+  SAREE_COLLECTIONS.find((c) => c.handle === handle);
+
+/**
+ * Same rule as the Shop All filters: the product has the tag (any case) or the
+ * tag text appears in its title.
+ */
+export function productMatchesTag(p: { title: string; tags: string[] }, tag: string): boolean {
+  const t = tag.toLowerCase();
+  return p.tags.some((x) => x.toLowerCase() === t) || p.title.toLowerCase().includes(t);
+}
